@@ -9,7 +9,7 @@
     
     <!-- Preload critical resources for faster loading -->
     <link rel="preconnect" href="https://unpkg.com">
-    <link rel="preconnect" href="https://basemaps.cartocdn.com">
+    <link rel="preconnect" href="https://server.arcgisonline.com">
     <link rel="preconnect" href="https://gis.charttools.noaa.gov">
     <link rel="preconnect" href="https://tiles.openseamap.org">
     
@@ -1070,18 +1070,27 @@
         
         // (Per-ship distances are computed on-the-fly; no global route distances needed)
         
-        // Base map layer
+        // Base map layer (Esri Gray Canvas - no API key required)
+        const BASEMAP_ATTRIBUTION = 'Tiles © Esri — Esri, DeLorme, NAVTEQ';
         const BASEMAPS = {
-            light: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-            dark:  'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+            light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            lightRef: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+            dark:  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            darkRef:  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
         };
         let baseLayer = L.tileLayer(BASEMAPS.light, {
-            attribution: '© OpenStreetMap contributors, © CartoDB',
+            attribution: BASEMAP_ATTRIBUTION,
             maxZoom: MAX_ZOOM,
             zIndex: 1
         });
+        let baseRefLayer = L.tileLayer(BASEMAPS.lightRef, {
+            attribution: BASEMAP_ATTRIBUTION,
+            maxZoom: MAX_ZOOM,
+            zIndex: 2
+        });
         
         baseLayer.addTo(map);
+        baseRefLayer.addTo(map);
 
         // Istanbul Strait Traffic Separation Scheme (manual overlay)
         let tssLayerGroup = L.layerGroup();
@@ -1193,7 +1202,7 @@
                 attribution: '© OpenSeaMap contributors',
                 opacity: 0.3,
                 maxZoom: MAX_ZOOM,
-                zIndex: 2
+                zIndex: 3
             });
             openSeaMapLayer.addTo(map);
         }
@@ -2448,9 +2457,13 @@
             // Switch base map to dark/light tiles
             try {
                 const url = darkModeEnabled ? BASEMAPS.dark : BASEMAPS.light;
+                const refUrl = darkModeEnabled ? BASEMAPS.darkRef : BASEMAPS.lightRef;
                 if (baseLayer) { map.removeLayer(baseLayer); }
-                baseLayer = L.tileLayer(url, { attribution: '© OpenStreetMap contributors, © CartoDB', maxZoom: MAX_ZOOM, zIndex: 1 });
+                if (baseRefLayer) { map.removeLayer(baseRefLayer); }
+                baseLayer = L.tileLayer(url, { attribution: BASEMAP_ATTRIBUTION, maxZoom: MAX_ZOOM, zIndex: 1 });
+                baseRefLayer = L.tileLayer(refUrl, { attribution: BASEMAP_ATTRIBUTION, maxZoom: MAX_ZOOM, zIndex: 2 });
                 baseLayer.addTo(map);
+                baseRefLayer.addTo(map);
                 if (openSeaMapLayer) { openSeaMapLayer.bringToFront(); }
             } catch {}
 
